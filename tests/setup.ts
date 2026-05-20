@@ -8,6 +8,8 @@ process.env.JWT_SECRET = "test-jwt-secret-must-be-at-least-32-characters-long";
 const { prisma } = await import("@/lib/prisma");
 
 beforeEach(async () => {
+  await prisma.groupMembership.deleteMany();
+  await prisma.group.deleteMany();
   await prisma.user.deleteMany();
 });
 

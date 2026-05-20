@@ -14,4 +14,31 @@ model User {
   name         String?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
+
+  createdGroups Group[]           @relation("GroupCreator")
+  memberships   GroupMembership[]
+}
+
+model Group {
+  id          String   @id @default(cuid())
+  name        String
+  context     String?
+  createdById String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  creator User              @relation("GroupCreator", fields: [createdById], references: [id])
+  members GroupMembership[]
+}
+
+model GroupMembership {
+  id       String   @id @default(cuid())
+  groupId  String
+  userId   String
+  joinedAt DateTime @default(now())
+
+  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([groupId, userId])
 }
