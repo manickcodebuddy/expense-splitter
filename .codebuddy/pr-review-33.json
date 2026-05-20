@@ -1,0 +1,34 @@
+{
+  "verdict": "needs_changes",
+  "summary": "The auth backend is well-structured and both AC paths are correctly implemented and tested, but the signin and signup endpoints lack any rate limiting, leaving them open to brute-force attacks and unbounded bcrypt CPU consumption.",
+  "findings": [
+    {
+      "finding_type": "general_suggestion",
+      "category": "Security",
+      "severity": "HIGH",
+      "title": "No rate limiting on /api/auth/signin allows unlimited password-guessing",
+      "description": "app/api/auth/signin/route.ts adds no per-IP or per-email request throttle. bcrypt at cost 12 takes ~200 ms per attempt, but from a distributed source an attacker can still saturate the attempt space for short or common passwords within minutes. The timing-safe dummy compare prevents email enumeration but does nothing to bound the total attempt rate.",
+      "guideline_source": "BRD §9 Constraints: 'Must follow standard data-protection practices'; BRD R-6 mitigation: 'Industry-standard auth'",
+      "file_path": "app/api/auth/signin/route.ts",
+      "line_number": 15,
+      "problematic_code": "export async function POST(request: Request) {",
+      "suggested_fix": "Add a rate-limiting middleware or in-route check (e.g. a sliding-window counter keyed on IP and/or email stored in Redis/memory) before the password verification logic. Alternatively, add a Next.js middleware.ts that applies a request-rate limit to all /api/auth/* routes before this PR ships to production.",
+      "acceptance_criterion": null,
+      "metadata": {}
+    },
+    {
+      "finding_type": "general_suggestion",
+      "category": "Security",
+      "severity": "HIGH",
+      "title": "No rate limiting on /api/auth/signup allows unbounded bcrypt CPU consumption",
+      "description": "app/api/auth/signup/route.ts calls hashPassword (bcrypt cost 12, ~200 ms) for every request before attempting the DB insert. An unauthenticated caller can POST any valid-format email repeatedly and force the server to burn ~200 ms of CPU per request without limit. Combined with zero throttling, this is a low-cost CPU-exhaustion vector — a single client issuing ~5 req/s saturates one bcrypt slot continuously.",
+      "guideline_source": "BRD R-6 mitigation: 'Industry-standard auth, encryption, regular audits'",
+      "file_path": "app/api/auth/signup/route.ts",
+      "line_number": 15,
+      "problematic_code": "export async function POST(request: Request) {",
+      "suggested_fix": "Apply the same rate-limiting middleware described for the signin endpoint to cover all /api/auth/* routes. The current hash-before-insert ordering is intentional for timing safety and should be kept; rate limiting is the correct mitigation layer here.",
+      "acceptance_criterion": null,
+      "metadata": {}
+    }
+  ]
+}
