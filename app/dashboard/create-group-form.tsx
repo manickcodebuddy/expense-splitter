@@ -8,7 +8,7 @@ type FieldErrors = {
   context?: string;
 };
 
-export function CreateGroupForm() {
+export function CreateGroupForm({ onSuccess }: { onSuccess?: () => void }) {
   const router = useRouter();
   const [name, setName] = useState("");
   const [context, setContext] = useState("");
@@ -42,6 +42,7 @@ export function CreateGroupForm() {
       if (response.status === 201) {
         setName("");
         setContext("");
+        onSuccess?.();
         router.refresh();
         return;
       }
