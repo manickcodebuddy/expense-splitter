@@ -1,4 +1,4 @@
-const REQUIRED_ENV_VARS = ["DATABASE_URL"] as const;
+const REQUIRED_ENV_VARS = ["DATABASE_URL", "JWT_SECRET"] as const;
 
 const missing = REQUIRED_ENV_VARS.filter((key) => !process.env[key]);
 
@@ -13,4 +13,5 @@ if (missing.length > 0) {
 
 export const env = {
   DATABASE_URL: process.env.DATABASE_URL as string,
+  JWT_SECRET: process.env.JWT_SECRET as string,
 };
